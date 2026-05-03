@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>東京23区 引越し先早見Map | あなたの条件で再計算できる</title>
+<meta name="description" content="共働き夫婦・子育て世帯のための東京23区引越し先早見Map。勤務地・間取り・家賃予算・優先順位を自由に入力すると各区のスコアが再計算され、気になる区をクリックするとおすすめ駅5選が表示されます。">
+<meta property="og:title" content="東京23区 引越し先早見Map">
+<meta property="og:description" content="勤務地・間取り・家賃・優先順位を入力するとMapが再計算。区をクリックでおすすめ駅5選を表示。">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231D9E75'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' fill='white' text-anchor='middle' font-weight='600'%3E区%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-2: #f3f1ec;
+  --text: #1a1a1a;
+  --text-secondary: #6b6b6b;
+  --text-tertiary: #999;
+  --border: rgba(0,0,0,0.1);
+  --border-strong: rgba(0,0,0,0.2);
+  --accent: #1D9E75;
+  --accent-soft: #E1F5EE;
+  --warn-bg: #FAEEDA;
+  --warn-text: #854F0B;
+  --info-bg: #E6F1FB;
+  --info-text: #185FA5;
+  --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1a1a;
+    --surface: #252525;
+    --surface-2: #2f2f2f;
+    --text: #f0f0f0;
+    --text-secondary: #aaa;
+    --text-tertiary: #777;
+    --border: rgba(255,255,255,0.12);
+    --border-strong: rgba(255,255,255,0.2);
+    --accent: #5DCAA5;
+    --accent-soft: #1a3a30;
+    --warn-bg: #4a3a1a;
+    --warn-text: #FAC775;
+    --info-bg: #1a2a4a;
+    --info-text: #B5D4F4;
+    --shadow: 0 1px 2px rgba(0,0,0,0.2), 0 4px 16px rgba(0,0,0,0.15);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+header { padding: 32px 0 24px; }
+h1 { font-size: 28px; font-weight: 600; margin: 0 0 8px; letter-spacing: -0.01em; }
+header p { font-size: 14px; color: var(--text-secondary); margin: 0; max-width: 620px; }
+h2 { font-size: 18px; font-weight: 500; margin: 0 0 12px; }
+h3 { font-size: 14px; font-weight: 500; margin: 0 0 8px; color: var(--text-secondary); }
+section { margin-top: 32px; }
+
+details { margin-top: 12px; }
+details summary {
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 14px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 0.5px solid var(--border);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+details summary::after { content: "▾"; color: var(--text-tertiary); font-size: 12px; transition: transform 0.15s; }
+details[open] summary::after { transform: rotate(180deg); }
+details summary::-webkit-details-marker { display: none; }
+details .body { padding: 16px 4px 4px; }
+
+.sliders { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 600px) { .sliders { grid-template-columns: 1fr 1fr; gap: 12px 24px; } }
+.slider-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
+.slider-row label { font-size: 13px; color: var(--text-secondary); }
+.slider-row .ctrl { display: flex; align-items: center; gap: 8px; }
+.slider-row input[type=range] { width: 100%; accent-color: var(--accent); }
+.slider-row .val { font-size: 12px; color: var(--text); font-weight: 500; min-width: 16px; text-align: right; }
+
+.btn {
+  background: transparent;
+  border: 0.5px solid var(--border-strong);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.btn:hover { background: var(--surface-2); }
+
+.config-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 600px) { .config-grid { grid-template-columns: 1fr 1fr; } }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 12px; color: var(--text-secondary); }
+.field input, .field select {
+  font: inherit;
+  font-size: 14px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 0.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  min-width: 0;
+}
+.field input:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.field-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; min-height: 14px; }
+.field-sub.warn { color: var(--warn-text); }
+.field-sub.ok { color: var(--accent); }
+
+.legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; flex-wrap: wrap; }
+.legend-cells { display: flex; gap: 2px; }
+.legend-cell { width: 22px; height: 14px; border-radius: 3px; }
+.hint { font-size: 11px; color: var(--text-tertiary); }
+
+.map-wrap { position: relative; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 5px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.grid::before { content: ""; grid-column: 1 / -1; padding-bottom: 14.28%; grid-row: 1; }
+.cell {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 0.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s;
+  padding: 4px;
+  text-align: center;
+  position: relative;
+  user-select: none;
+}
+.cell:hover { transform: scale(1.06); z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+.cell.selected { outline: 2px solid var(--text); outline-offset: -2px; z-index: 4; }
+.cell.crown::before {
+  content: "★";
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 9px;
+  color: #FAC775;
+  text-shadow: 0 0 2px rgba(0,0,0,0.4);
+}
+.cell .nm { font-size: 12px; font-weight: 500; line-height: 1.1; }
+.cell .sc { font-size: 10px; opacity: 0.85; margin-top: 2px; }
+.cell.empty { visibility: hidden; pointer-events: none; }
+
+.tip {
+  position: absolute;
+  background: var(--surface);
+  border: 0.5px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.1s;
+  z-index: 50;
+  width: 290px;
+  box-shadow: var(--shadow);
+}
+.tip.show { opacity: 1; }
+.tip .head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 0.5px solid var(--border); padding-bottom: 6px; margin-bottom: 8px; }
+.tip .head .n { font-weight: 500; font-size: 14px; }
+.tip .head .t { font-size: 12px; color: var(--text-secondary); }
+.tip .row { display: flex; justify-content: space-between; padding: 2px 0; font-size: 12px; }
+.tip .row .l { color: var(--text-secondary); }
+.tip .row .v { font-weight: 500; }
+.tip .nt { margin-top: 8px; padding-top: 6px; border-top: 0.5px dashed var(--border); font-size: 11px; color: var(--text-secondary); line-height: 1.45; }
+
+.detail-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+.detail-card .hdr { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 0.5px solid var(--border); }
+.detail-card .hdr .nm { font-weight: 500; font-size: 16px; }
+.detail-card .hdr .sc { font-size: 13px; color: var(--text-secondary); }
+.detail-card .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; margin-bottom: 10px; }
+@media (max-width: 480px) { .detail-card .scores { grid-template-columns: 1fr; } }
+.detail-card .row { display: flex; justify-content: space-between; padding: 2px 0; font-size: 13px; }
+.detail-card .row .l { color: var(--text-secondary); }
+.detail-card .note { font-size: 12px; color: var(--text-secondary); margin: 8px 0 0; line-height: 1.5; padding-top: 8px; border-top: 0.5px dashed var(--border); }
+
+.stations-section { margin-top: 14px; padding-top: 12px; border-top: 0.5px solid var(--border); }
+.stations-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 600px) { .stations-grid { grid-template-columns: repeat(5, 1fr); } }
+.station-card {
+  background: var(--accent-soft);
+  border: 0.5px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.station-card .sn { font-size: 13px; font-weight: 500; color: var(--text); }
+.station-card .sl { font-size: 10px; color: var(--text-secondary); line-height: 1.3; }
+.station-card .sr { font-size: 11px; color: var(--text); line-height: 1.45; margin-top: 4px; }
+.station-card .sd { font-size: 10px; color: var(--text-tertiary); margin-top: 4px; padding-top: 4px; border-top: 0.5px dashed var(--border); line-height: 1.4; }
+
+.top3 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 600px) { .top3 { grid-template-columns: repeat(3, 1fr); } }
+.top3 .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.top3 .rank { font-size: 11px; color: var(--text-secondary); }
+.top3 .nm2 { font-weight: 500; font-size: 15px; margin: 2px 0 6px; }
+.top3 .meta { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+.top3 .pct { font-size: 12px; color: var(--accent); font-weight: 500; margin-left: 6px; }
+
+.method { background: var(--surface-2); border-radius: 12px; padding: 16px 20px; }
+.method ul { padding-left: 18px; margin: 8px 0; font-size: 13px; color: var(--text-secondary); }
+.method li { margin: 4px 0; }
+.method p { font-size: 13px; color: var(--text-secondary); margin: 4px 0; }
+
+footer { margin-top: 48px; padding-top: 24px; border-top: 0.5px solid var(--border); font-size: 12px; color: var(--text-tertiary); }
+footer a { color: var(--text-secondary); text-decoration: none; border-bottom: 0.5px dotted var(--text-tertiary); }
+footer a:hover { color: var(--accent); border-color: var(--accent); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>東京23区 引越し先早見Map</h1>
+  <p>勤務地（最大2か所）・間取り・家賃予算・あなたの優先順位を入力すると、23区のスコアが即座に再計算されます。気になる区をクリックすると、その区のおすすめ駅5選も表示されます。</p>
+</header>
+
+<section>
+  <details open>
+    <summary>① 前提条件を入力（勤務地・間取り・予算）</summary>
+    <div class="body">
+      <div class="config-grid">
+        <div class="field">
+          <label for="wp1">勤務地1（駅名）</label>
+          <input type="text" id="wp1" list="stations" placeholder="例：新宿、東京、渋谷" value="新宿" autocomplete="off">
+          <div class="field-sub" id="wp1-sub"></div>
+        </div>
+        <div class="field">
+          <label for="wp2">勤務地2（任意・パートナーの勤務地など）</label>
+          <input type="text" id="wp2" list="stations" placeholder="例：大手町（空欄でもOK）" value="" autocomplete="off">
+          <div class="field-sub" id="wp2-sub"></div>
+        </div>
+        <div class="field">
+          <label for="floorplan">間取り</label>
+          <select id="floorplan">
+            <option value="1R">1R / 1K</option>
+            <option value="1DK">1DK</option>
+            <option value="1LDK">1LDK</option>
+            <option value="2K">2K</option>
+            <option value="2DK">2DK</option>
+            <option value="2LDK" selected>2LDK</option>
+            <option value="3DK">3DK</option>
+            <option value="3LDK">3LDK</option>
+            <option value="4LDK">4LDK以上</option>
+          </select>
+          <div class="field-sub" id="floor-sub"></div>
+        </div>
+        <div class="field">
+          <label for="budget">家賃予算（月額・万円）</label>
+          <input type="number" id="budget" value="20" min="5" max="100" step="0.5">
+          <div class="field-sub" id="budget-sub"></div>
+        </div>
+      </div>
+      <datalist id="stations"></datalist>
+      <p class="hint" style="margin-top:10px;">※ 勤務地2を入れると、2勤務地のうち通勤が遠い方のスコアを採用します（共働き世帯の合理的な意思決定に合わせています）。「駅」は付けても付けなくてもOK。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>② 採点の重みを調整（あなたの優先順位）</summary>
+    <div class="body">
+      <div class="sliders" id="sliders"></div>
+      <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" id="reset-btn">デフォルトに戻す</button>
+        <button class="btn" id="preset-family">子育て重視プリセット</button>
+        <button class="btn" id="preset-commute">通勤重視プリセット</button>
+        <button class="btn" id="preset-budget">家賃重視プリセット</button>
+      </div>
+    </div>
+  </details>
+</section>
+
+<section>
+  <h2>23区スコアMap</h2>
+  <div class="legend">
+    <span>低</span>
+    <div class="legend-cells">
+      <div class="legend-cell" style="background:#E1F5EE"></div>
+      <div class="legend-cell" style="background:#C0EBDC"></div>
+      <div class="legend-cell" style="background:#9FE1CB"></div>
+      <div class="legend-cell" style="background:#5DCAA5"></div>
+      <div class="legend-cell" style="background:#1D9E75"></div>
+      <div class="legend-cell" style="background:#0F6E56"></div>
+      <div class="legend-cell" style="background:#085041"></div>
+    </div>
+    <span>高</span>
+    <span class="hint" style="margin-left:auto;">★=Top3 / ホバーで詳細・クリックでおすすめ駅5選</span>
+  </div>
+  <div class="map-wrap" id="map-wrap">
+    <div class="grid" id="grid"></div>
+    <div class="tip" id="tip"></div>
+  </div>
+</section>
+
+<section id="detail" aria-live="polite">
+  <h2>選択中の区</h2>
+  <div class="detail-card" id="detail-card">
+    <p style="font-size:13px; color: var(--text-secondary); margin:0;">区をクリック/タップすると、ここにスコア詳細とおすすめ駅5選が表示されます。</p>
+  </div>
+</section>
+
+<section>
+  <h2>あなたの条件での Top 3</h2>
+  <div class="top3" id="top3"></div>
+</section>
+
+<section class="method">
+  <h2>採点方法</h2>
+  <p>各区を9項目で1〜5点で評価し、ユーザーが設定する重み（0〜5）を掛けて合計しています。最高点を100点として正規化したスコアを表示します。</p>
+  <ul>
+    <li><strong>通勤利便性</strong>：入力された勤務地（最大2か所）と各区の中心点との直線距離を算出し、5段階に変換。2勤務地入力時は遠い方を採用</li>
+    <li><strong>家賃適正度</strong>：選択した間取りでの区別2LDK相場（×間取り係数）と入力予算の比較</li>
+    <li><strong>公園・自然</strong>：公園面積、緑被率</li>
+    <li><strong>作業カフェ</strong>：チェーン系・独立系カフェの集積度</li>
+    <li><strong>銭湯密度</strong>：人口あたり銭湯数</li>
+    <li><strong>ハザード安全性</strong>：洪水・地震・液状化の総合リスク（区平均）</li>
+    <li><strong>保育園・待機児童</strong>：認可保育園数と待機児童数</li>
+    <li><strong>子育て支援</strong>：東京都ベビーシッター利用支援事業の対象有無、区独自の家事代行・産後ケア施策</li>
+    <li><strong>小児科・夜間救急</strong>：小児科クリニック数と夜間休日診療体制</li>
+  </ul>
+  <p class="hint" style="margin-top:8px;">通勤スコアと駅距離は直線距離ベースの概算です。実際の所要時間は乗換アプリ等で別途ご確認ください。家賃相場・子育て支援制度は変動しますので、意思決定前に必ず公式情報をご確認ください。</p>
+</section>
+
+<footer>
+  <p>※本Mapは引越し先検討の参考資料であり、特定の物件・区を推奨するものではありません。スコアは公開情報を基にした概算評価で、2024-25年時点のデータを参考にしています。</p>
+  <p style="margin-top:8px;">© 2026 東京23区 引越し先早見Map / Tokyo 23-Ward Relocation Map</p>
+</footer>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+// ---------- 設定 ----------
+const weightDefs = [
+  { key:'commute',   label:'通勤利便性',           def:3 },
+  { key:'rent',      label:'家賃適正度',           def:3 },
+  { key:'nature',    label:'公園・自然',           def:2 },
+  { key:'cafe',      label:'作業カフェ',           def:1 },
+  { key:'sento',     label:'銭湯密度',             def:1 },
+  { key:'hazard',    label:'ハザード安全性',       def:2 },
+  { key:'daycare',   label:'保育園・待機児童',     def:3 },
+  { key:'support',   label:'子育て支援',           def:2 },
+  { key:'pediatric', label:'小児科・夜間救急',     def:2 },
+];
+const presets = {
+  family:  { commute:2, rent:2, nature:3, cafe:1, sento:1, hazard:3, daycare:5, support:5, pediatric:5 },
+  commute: { commute:5, rent:3, nature:1, cafe:2, sento:1, hazard:2, daycare:2, support:2, pediatric:2 },
+  budget:  { commute:2, rent:5, nature:2, cafe:1, sento:1, hazard:3, daycare:3, support:2, pediatric:2 },
+};
+const floorMultipliers = {
+  '1R': 0.45, '1DK': 0.55, '1LDK': 0.70,
+  '2K': 0.65, '2DK': 0.80, '2LDK': 1.00,
+  '3DK': 0.95, '3LDK': 1.30, '4LDK': 1.65,
+};
+
+// ---------- 23区データ ----------
+const wards = [
+  { name:'練馬区',  col:2, row:0, lat:35.736, lng:139.652, rentBase:14, s:{nature:5,cafe:3,sento:3,hazard:5,daycare:4,support:4,pediatric:3}, note:'光が丘・石神井公園など緑豊か。家賃◎、再開発エリアも増加。' },
+  { name:'板橋区',  col:3, row:0, lat:35.751, lng:139.709, rentBase:14, s:{nature:3,cafe:3,sento:4,hazard:3,daycare:4,support:4,pediatric:3}, note:'三田線で都心アクセス、子育て支援は手厚め。荒川沿いに水害想定。' },
+  { name:'北区',    col:4, row:0, lat:35.753, lng:139.734, rentBase:14, s:{nature:3,cafe:3,sento:4,hazard:3,daycare:5,support:4,pediatric:3}, note:'南北線・京浜東北線で広域アクセス、保育園拡充で待機児童ほぼ解消。' },
+  { name:'足立区',  col:5, row:0, lat:35.775, lng:139.804, rentBase:11, s:{nature:3,cafe:2,sento:4,hazard:1,daycare:4,support:3,pediatric:2}, note:'家賃最安級。低地で水害リスク高、北千住中心の利便性は高い。' },
+  { name:'杉並区',  col:1, row:1, lat:35.700, lng:139.636, rentBase:16, s:{nature:4,cafe:4,sento:4,hazard:5,daycare:5,support:4,pediatric:4}, note:'丸ノ内線・中央線で新宿アクセス◎、ハザード安全・保育充実の総合バランス。' },
+  { name:'中野区',  col:2, row:1, lat:35.707, lng:139.664, rentBase:16, s:{nature:3,cafe:4,sento:4,hazard:4,daycare:4,support:4,pediatric:3}, note:'新宿まで丸ノ内線5分・JR4分。中野駅前再開発で生活利便◎。' },
+  { name:'豊島区',  col:3, row:1, lat:35.726, lng:139.717, rentBase:17, s:{nature:3,cafe:4,sento:3,hazard:3,daycare:4,support:4,pediatric:3}, note:'池袋ハブで丸ノ内線/副都心線。雑司ヶ谷・目白は閑静。' },
+  { name:'荒川区',  col:5, row:1, lat:35.736, lng:139.783, rentBase:14, s:{nature:3,cafe:3,sento:5,hazard:2,daycare:4,support:4,pediatric:3}, note:'銭湯密度都内屈指。日暮里・舎人ライナー＋千代田線で意外と便利。' },
+  { name:'葛飾区',  col:6, row:1, lat:35.743, lng:139.847, rentBase:13, s:{nature:3,cafe:2,sento:4,hazard:1,daycare:4,support:3,pediatric:2}, note:'家賃◎で都心通勤は時間がかかる。河川沿いの水害想定広い。' },
+  { name:'新宿区',  col:3, row:2, lat:35.694, lng:139.703, rentBase:22, s:{nature:3,cafe:5,sento:3,hazard:3,daycare:3,support:4,pediatric:4}, note:'都心アクセス最強。家賃と保育の競争率がネック。' },
+  { name:'文京区',  col:4, row:2, lat:35.708, lng:139.752, rentBase:22, s:{nature:4,cafe:4,sento:3,hazard:4,daycare:5,support:5,pediatric:5}, note:'丸ノ内線+南北線で都心横断。文教地区で子育て支援トップクラス。' },
+  { name:'台東区',  col:5, row:2, lat:35.713, lng:139.781, rentBase:18, s:{nature:3,cafe:4,sento:5,hazard:2,daycare:4,support:4,pediatric:3}, note:'銀座線で都心直通。下町銭湯文化が根付く。' },
+  { name:'墨田区',  col:6, row:2, lat:35.710, lng:139.802, rentBase:16, s:{nature:3,cafe:3,sento:5,hazard:1,daycare:4,support:4,pediatric:3}, note:'錦糸町〜押上が便利。隅田川沿いの水害ハザードに留意。' },
+  { name:'世田谷区',col:0, row:3, lat:35.646, lng:139.653, rentBase:18, s:{nature:5,cafe:4,sento:3,hazard:4,daycare:4,support:4,pediatric:5}, note:'公園・教育環境◎。子育て世帯多数、田園都市線・小田急で都心アクセス。' },
+  { name:'渋谷区',  col:2, row:3, lat:35.664, lng:139.698, rentBase:25, s:{nature:4,cafe:5,sento:2,hazard:4,daycare:4,support:5,pediatric:5}, note:'銀座線・副都心線で都心横断。家賃が最大の壁。' },
+  { name:'千代田区',col:4, row:3, lat:35.694, lng:139.754, rentBase:28, s:{nature:3,cafe:5,sento:2,hazard:4,daycare:4,support:4,pediatric:3}, note:'都心ど真ん中。番町・九段周辺は2LDK20万では困難。' },
+  { name:'江戸川区',col:6, row:3, lat:35.707, lng:139.868, rentBase:13, s:{nature:5,cafe:2,sento:3,hazard:1,daycare:4,support:4,pediatric:3}, note:'公園面積23区トップ級、家賃◎。荒川・江戸川の水害想定が課題。' },
+  { name:'目黒区',  col:1, row:4, lat:35.633, lng:139.698, rentBase:21, s:{nature:4,cafe:5,sento:4,hazard:4,daycare:4,support:4,pediatric:4}, note:'南北線・東横線アクセス。中目黒〜学芸大学はファミリー人気。' },
+  { name:'港区',    col:2, row:4, lat:35.658, lng:139.751, rentBase:30, s:{nature:3,cafe:5,sento:2,hazard:3,daycare:4,support:5,pediatric:5}, note:'都心ど真ん中。子育て支援は手厚いが家賃20万では物件激減。' },
+  { name:'中央区',  col:4, row:4, lat:35.671, lng:139.772, rentBase:25, s:{nature:2,cafe:5,sento:3,hazard:2,daycare:3,support:3,pediatric:3}, note:'両職場アクセス良好。湾岸タワマンエリアは選択肢あり。' },
+  { name:'江東区',  col:5, row:4, lat:35.673, lng:139.817, rentBase:16, s:{nature:5,cafe:3,sento:4,hazard:1,daycare:4,support:4,pediatric:3}, note:'豊洲・木場の公園が魅力。湾岸ハザードと通勤のバランス要確認。' },
+  { name:'品川区',  col:2, row:5, lat:35.609, lng:139.730, rentBase:19, s:{nature:3,cafe:4,sento:4,hazard:3,daycare:4,support:4,pediatric:4}, note:'山手線・南北線アクセス可。武蔵小山・大崎は子育て世帯増加中。' },
+  { name:'大田区',  col:2, row:6, lat:35.561, lng:139.716, rentBase:14, s:{nature:4,cafe:3,sento:5,hazard:3,daycare:4,support:3,pediatric:3}, note:'銭湯文化で有名。羽田アクセス◎、品川勤務には特に良い。' },
+];
+
+const bsTarget = new Set(wards.map(w=>w.name));
+
+// ---------- 駅DB ----------
+const stations = {
+  // 都心ビジネス
+  '東京':{lat:35.681,lng:139.767},'大手町':{lat:35.685,lng:139.766},'有楽町':{lat:35.675,lng:139.763},
+  '銀座':{lat:35.671,lng:139.764},'日比谷':{lat:35.675,lng:139.760},'京橋':{lat:35.677,lng:139.770},
+  '新橋':{lat:35.667,lng:139.758},'霞ケ関':{lat:35.674,lng:139.749},'霞が関':{lat:35.674,lng:139.749},
+  '虎ノ門':{lat:35.669,lng:139.749},'虎ノ門ヒルズ':{lat:35.667,lng:139.747},'神田':{lat:35.692,lng:139.770},
+  '秋葉原':{lat:35.698,lng:139.773},'御茶ノ水':{lat:35.700,lng:139.764},'飯田橋':{lat:35.702,lng:139.745},
+  '市ヶ谷':{lat:35.691,lng:139.735},'市ケ谷':{lat:35.691,lng:139.735},'四ツ谷':{lat:35.686,lng:139.731},'四谷':{lat:35.686,lng:139.731},
+  '半蔵門':{lat:35.685,lng:139.742},'麹町':{lat:35.685,lng:139.738},'九段下':{lat:35.696,lng:139.751},
+  '神保町':{lat:35.696,lng:139.758},'水道橋':{lat:35.702,lng:139.754},'後楽園':{lat:35.707,lng:139.752},
+  '本郷三丁目':{lat:35.706,lng:139.764},'白山':{lat:35.722,lng:139.755},
+  // 新宿圏
+  '新宿':{lat:35.690,lng:139.700},'西新宿':{lat:35.694,lng:139.692},'新宿三丁目':{lat:35.690,lng:139.706},
+  '都庁前':{lat:35.690,lng:139.692},'代々木':{lat:35.683,lng:139.702},'新大久保':{lat:35.701,lng:139.700},
+  '高田馬場':{lat:35.713,lng:139.704},'目白':{lat:35.721,lng:139.706},'神楽坂':{lat:35.703,lng:139.741},
+  '早稲田':{lat:35.706,lng:139.719},'落合':{lat:35.706,lng:139.692},'曙橋':{lat:35.694,lng:139.726},
+  // 渋谷圏
+  '渋谷':{lat:35.658,lng:139.701},'表参道':{lat:35.665,lng:139.713},'原宿':{lat:35.670,lng:139.703},
+  '明治神宮前':{lat:35.668,lng:139.706},'青山一丁目':{lat:35.673,lng:139.724},'外苑前':{lat:35.670,lng:139.717},
+  '北参道':{lat:35.677,lng:139.706},'代々木上原':{lat:35.669,lng:139.683},'初台':{lat:35.681,lng:139.687},
+  '千駄ヶ谷':{lat:35.681,lng:139.711},'笹塚':{lat:35.674,lng:139.668},'幡ヶ谷':{lat:35.676,lng:139.679},
+  // 六本木・赤坂
+  '六本木':{lat:35.663,lng:139.732},'麻布十番':{lat:35.656,lng:139.736},'赤坂':{lat:35.673,lng:139.736},
+  '溜池山王':{lat:35.674,lng:139.741},'国会議事堂前':{lat:35.674,lng:139.743},'神谷町':{lat:35.661,lng:139.743},
+  '六本木一丁目':{lat:35.665,lng:139.738},
+  // 品川・五反田・浜松町
+  '品川':{lat:35.628,lng:139.738},'高輪ゲートウェイ':{lat:35.636,lng:139.741},'五反田':{lat:35.626,lng:139.723},
+  '大崎':{lat:35.620,lng:139.728},'田町':{lat:35.645,lng:139.747},'三田':{lat:35.648,lng:139.748},
+  '浜松町':{lat:35.655,lng:139.756},'大門':{lat:35.656,lng:139.756},'芝公園':{lat:35.654,lng:139.748},
+  '白金高輪':{lat:35.646,lng:139.733},'高輪台':{lat:35.638,lng:139.732},
+  // 池袋圏
+  '池袋':{lat:35.730,lng:139.711},'大塚':{lat:35.732,lng:139.728},'巣鴨':{lat:35.733,lng:139.739},
+  '雑司が谷':{lat:35.722,lng:139.711},
+  // 上野・浅草・下町
+  '上野':{lat:35.714,lng:139.777},'御徒町':{lat:35.708,lng:139.775},'浅草':{lat:35.712,lng:139.797},
+  '押上':{lat:35.711,lng:139.812},'北千住':{lat:35.749,lng:139.805},'南千住':{lat:35.733,lng:139.799},
+  '日暮里':{lat:35.728,lng:139.770},'西日暮里':{lat:35.732,lng:139.766},'入谷':{lat:35.717,lng:139.787},
+  '三ノ輪':{lat:35.728,lng:139.793},'鶯谷':{lat:35.722,lng:139.778},'田原町':{lat:35.711,lng:139.793},
+  '千駄木':{lat:35.727,lng:139.764},'町屋':{lat:35.741,lng:139.781},'三河島':{lat:35.731,lng:139.781},
+  '千住大橋':{lat:35.737,lng:139.799},'西尾久':{lat:35.749,lng:139.762},
+  // 中央線・西部
+  '中野':{lat:35.706,lng:139.666},'中野坂上':{lat:35.692,lng:139.685},'東中野':{lat:35.706,lng:139.683},
+  '高円寺':{lat:35.706,lng:139.650},'阿佐ヶ谷':{lat:35.704,lng:139.636},'阿佐谷':{lat:35.704,lng:139.636},
+  '荻窪':{lat:35.704,lng:139.620},'西荻窪':{lat:35.703,lng:139.598},'吉祥寺':{lat:35.703,lng:139.580},
+  '新井薬師前':{lat:35.722,lng:139.668},'鷺ノ宮':{lat:35.726,lng:139.638},'沼袋':{lat:35.717,lng:139.667},
+  '永福町':{lat:35.682,lng:139.640},
+  // 南西部
+  '三軒茶屋':{lat:35.643,lng:139.671},'下北沢':{lat:35.661,lng:139.668},'二子玉川':{lat:35.611,lng:139.627},
+  '自由が丘':{lat:35.607,lng:139.668},'中目黒':{lat:35.644,lng:139.700},'恵比寿':{lat:35.647,lng:139.710},
+  '目黒':{lat:35.633,lng:139.715},'武蔵小山':{lat:35.617,lng:139.700},'学芸大学':{lat:35.626,lng:139.685},
+  '都立大学':{lat:35.624,lng:139.683},'祐天寺':{lat:35.638,lng:139.690},'経堂':{lat:35.651,lng:139.638},
+  '用賀':{lat:35.629,lng:139.633},
+  // 南部
+  '蒲田':{lat:35.561,lng:139.715},'大井町':{lat:35.606,lng:139.734},'青物横丁':{lat:35.610,lng:139.741},
+  '戸越':{lat:35.617,lng:139.717},'旗の台':{lat:35.598,lng:139.700},'大森':{lat:35.589,lng:139.728},
+  '池上':{lat:35.578,lng:139.706},'馬込':{lat:35.583,lng:139.715},'田園調布':{lat:35.598,lng:139.668},
+  // 湾岸・東部
+  '月島':{lat:35.665,lng:139.778},'勝どき':{lat:35.659,lng:139.778},'豊洲':{lat:35.654,lng:139.797},
+  '東陽町':{lat:35.668,lng:139.819},'門前仲町':{lat:35.672,lng:139.797},'木場':{lat:35.668,lng:139.808},
+  '錦糸町':{lat:35.697,lng:139.814},'亀戸':{lat:35.697,lng:139.825},'西葛西':{lat:35.667,lng:139.860},
+  '葛西':{lat:35.665,lng:139.873},'綾瀬':{lat:35.764,lng:139.825},'金町':{lat:35.766,lng:139.870},
+  '亀有':{lat:35.760,lng:139.850},'新小岩':{lat:35.717,lng:139.857},'人形町':{lat:35.687,lng:139.785},
+  '八丁堀':{lat:35.677,lng:139.778},'茅場町':{lat:35.679,lng:139.779},'両国':{lat:35.696,lng:139.793},
+  '清澄白河':{lat:35.682,lng:139.798},'菊川':{lat:35.689,lng:139.808},'曳舟':{lat:35.717,lng:139.819},
+  '立石':{lat:35.741,lng:139.847},'青砥':{lat:35.751,lng:139.847},'小岩':{lat:35.733,lng:139.882},
+  '一之江':{lat:35.696,lng:139.882},'篠崎':{lat:35.693,lng:139.901},
+  // 北部
+  '王子':{lat:35.752,lng:139.738},'赤羽':{lat:35.778,lng:139.720},'駒込':{lat:35.736,lng:139.748},
+  '田端':{lat:35.738,lng:139.762},'十条':{lat:35.762,lng:139.722},'東十条':{lat:35.760,lng:139.728},
+  '大山':{lat:35.751,lng:139.701},'ときわ台':{lat:35.762,lng:139.692},'板橋':{lat:35.747,lng:139.717},
+  '成増':{lat:35.776,lng:139.633},'上板橋':{lat:35.768,lng:139.683},'練馬':{lat:35.738,lng:139.654},
+  '石神井公園':{lat:35.743,lng:139.612},'光が丘':{lat:35.762,lng:139.626},'大泉学園':{lat:35.752,lng:139.589},
+  '江古田':{lat:35.738,lng:139.677},'護国寺':{lat:35.718,lng:139.726},'茗荷谷':{lat:35.715,lng:139.741},
+  '西新井':{lat:35.776,lng:139.794},'竹ノ塚':{lat:35.798,lng:139.793},'五反野':{lat:35.762,lng:139.811},
+};
+
+// ---------- 区別おすすめ駅5選 ----------
+const wardStations = {
+  '千代田区': [
+    { name:'神保町',  lines:'三田/半蔵門/新宿', reason:'書店街、3路線で都心アクセス◎' },
+    { name:'麹町',    lines:'有楽町',          reason:'静かな高級住宅地、皇居・番町文教地区' },
+    { name:'飯田橋',  lines:'JR/東西/有楽町/南北/大江戸', reason:'5路線交差、神楽坂歩ける' },
+    { name:'半蔵門',  lines:'半蔵門',          reason:'皇居外周、緑と落ち着き' },
+    { name:'市ヶ谷',  lines:'JR/南北/有楽町/新宿', reason:'文教地区、外濠公園に隣接' },
+  ],
+  '中央区': [
+    { name:'月島',    lines:'有楽町/大江戸',   reason:'下町情緒+タワマン、もんじゃ通り' },
+    { name:'人形町',  lines:'日比谷/浅草',     reason:'下町×都心、カフェ・小学校◎' },
+    { name:'八丁堀',  lines:'JR/日比谷',       reason:'銀座・東京駅至近、再開発で住居増' },
+    { name:'勝どき',  lines:'大江戸',          reason:'タワマン林立、湾岸ファミリー人気' },
+    { name:'茅場町',  lines:'東西/日比谷',     reason:'金融街でオフィス通勤◎' },
+  ],
+  '港区': [
+    { name:'麻布十番', lines:'南北/大江戸',    reason:'商店街+国際色、子育て層に人気' },
+    { name:'白金高輪', lines:'南北/三田',      reason:'落ち着いた住宅地、品川・大手町直通' },
+    { name:'三田',     lines:'三田/浅草',      reason:'港区で家賃比較的抑えめ、田町徒歩' },
+    { name:'田町',     lines:'JR',             reason:'山手線で品川・東京アクセス◎' },
+    { name:'高輪台',   lines:'浅草',           reason:'閑静な高台住宅地、品川徒歩圏' },
+  ],
+  '新宿区': [
+    { name:'神楽坂',   lines:'東西/有楽町/大江戸/JR', reason:'石畳の路地と老舗、文教住宅地' },
+    { name:'早稲田',   lines:'東西/荒川',      reason:'学生街で家賃やや抑えめ、緑も多い' },
+    { name:'高田馬場', lines:'JR/西武/東西',   reason:'新宿2駅、生活コスト◎' },
+    { name:'落合',     lines:'東西',           reason:'静かな住宅地、新宿エリア通勤◎' },
+    { name:'曙橋',     lines:'新宿',           reason:'四谷・新宿至近、商店街と保育園' },
+  ],
+  '文京区': [
+    { name:'茗荷谷',   lines:'丸ノ内',          reason:'文教地区の代表、教育環境最高峰' },
+    { name:'護国寺',   lines:'有楽町',          reason:'静かな住宅地、子育て世帯多数' },
+    { name:'千駄木',   lines:'千代田',          reason:'谷根千の風情、商店街と保育園' },
+    { name:'本郷三丁目', lines:'丸ノ内/大江戸', reason:'東大至近、文教地区中心' },
+    { name:'白山',     lines:'三田',            reason:'閑静な住宅街、家賃比較的◎' },
+  ],
+  '台東区': [
+    { name:'入谷',     lines:'日比谷',          reason:'銀座線・上野アクセス、家賃◎' },
+    { name:'三ノ輪',   lines:'日比谷/荒川',     reason:'下町情緒、銭湯多数で家賃手頃' },
+    { name:'鶯谷',     lines:'JR',              reason:'上野公園至近、谷中エリアにも歩ける' },
+    { name:'浅草',     lines:'銀座/浅草/東武',  reason:'観光地+暮らしやすさ、保育充実' },
+    { name:'田原町',   lines:'銀座',            reason:'浅草・上野徒歩圏、家賃◎' },
+  ],
+  '墨田区': [
+    { name:'押上',     lines:'半蔵門/浅草/京成', reason:'スカイツリー街区、再開発で利便◎' },
+    { name:'錦糸町',   lines:'JR/半蔵門',       reason:'総武快速で東京10分、商業充実' },
+    { name:'両国',     lines:'JR/大江戸',       reason:'隅田川沿い、子育て施設充実' },
+    { name:'曳舟',     lines:'東武/京成',       reason:'押上至近、家賃手頃で再開発進行' },
+    { name:'菊川',     lines:'新宿',            reason:'都営新宿線で都心直通、家賃◎' },
+  ],
+  '江東区': [
+    { name:'豊洲',     lines:'有楽町/ゆりかもめ', reason:'タワマン・公園・商業が一体' },
+    { name:'木場',     lines:'東西',            reason:'木場公園至近、子育て世帯人気' },
+    { name:'門前仲町', lines:'東西/大江戸',     reason:'下町×都心、保育園・小児科多い' },
+    { name:'清澄白河', lines:'半蔵門/大江戸',   reason:'カフェ街+清澄庭園、ファミリー人気' },
+    { name:'東陽町',   lines:'東西',            reason:'大手町直通、家賃◎で広めの物件' },
+  ],
+  '品川区': [
+    { name:'武蔵小山', lines:'目黒',            reason:'パルム商店街、再開発で生活◎' },
+    { name:'大崎',     lines:'JR/りんかい',     reason:'再開発でファミリー物件増' },
+    { name:'戸越',     lines:'浅草/池上',       reason:'戸越銀座商店街、家賃手頃' },
+    { name:'大井町',   lines:'JR/りんかい/大井町', reason:'品川・東京方面アクセス◎' },
+    { name:'旗の台',   lines:'池上/大井町',     reason:'閑静な住宅地、家賃◎' },
+  ],
+  '目黒区': [
+    { name:'中目黒',   lines:'東横/日比谷',     reason:'目黒川沿い、カフェと公園' },
+    { name:'学芸大学', lines:'東横',            reason:'商店街と住宅地のバランス◎' },
+    { name:'都立大学', lines:'東横',            reason:'閑静な住宅地、教育環境◎' },
+    { name:'祐天寺',   lines:'東横',            reason:'渋谷7分で家賃中目黒より◎' },
+    { name:'自由が丘', lines:'東横/大井町',     reason:'おしゃれタウン、ファミリー人気' },
+  ],
+  '大田区': [
+    { name:'蒲田',     lines:'JR/京急/池上',    reason:'5路線ハブ、銭湯多い、家賃◎' },
+    { name:'大森',     lines:'JR/京急',         reason:'品川直通、海岸沿い再開発' },
+    { name:'池上',     lines:'池上',            reason:'池上本門寺、下町風情で家賃◎' },
+    { name:'馬込',     lines:'浅草',            reason:'閑静な高台住宅地、五反田直通' },
+    { name:'田園調布', lines:'東横/目黒',       reason:'高級住宅地の代表格、緑豊か' },
+  ],
+  '世田谷区': [
+    { name:'三軒茶屋', lines:'田園都市/世田谷', reason:'渋谷直通、若いファミリーに人気' },
+    { name:'下北沢',   lines:'小田急/京王井の頭', reason:'再開発で街並み刷新、新宿・渋谷直通' },
+    { name:'経堂',     lines:'小田急',          reason:'商店街と公園、教育環境◎' },
+    { name:'二子玉川', lines:'田園都市/大井町', reason:'多摩川と商業、ファミリー定番' },
+    { name:'用賀',     lines:'田園都市',        reason:'砧公園至近、閑静な住宅地' },
+  ],
+  '渋谷区': [
+    { name:'代々木上原', lines:'小田急/千代田', reason:'高級住宅地、千代田線で都心直通' },
+    { name:'笹塚',     lines:'京王/京王新線',   reason:'新宿5分、家賃が渋谷区で比較的◎' },
+    { name:'幡ヶ谷',   lines:'京王新線',        reason:'新宿至近、商店街と保育園充実' },
+    { name:'初台',     lines:'京王新線',        reason:'新宿1駅、新国立劇場の文化' },
+    { name:'千駄ヶ谷', lines:'JR/副都心',       reason:'明治神宮外苑、落ち着いた高級住宅地' },
+  ],
+  '中野区': [
+    { name:'中野',     lines:'JR/東西',         reason:'新宿4分、再開発で商業・教育施設' },
+    { name:'東中野',   lines:'JR/大江戸',       reason:'新宿2駅、家賃中野区内で◎' },
+    { name:'新井薬師前', lines:'西武新宿',      reason:'下町風情、保育園多めで家賃◎' },
+    { name:'鷺ノ宮',   lines:'西武新宿',        reason:'閑静な住宅地、家賃◎' },
+    { name:'沼袋',     lines:'西武新宿',        reason:'再開発進行中、商店街と保育園' },
+  ],
+  '杉並区': [
+    { name:'高円寺',   lines:'JR/丸ノ内',       reason:'商店街と古着・カフェ、新宿7分' },
+    { name:'阿佐ヶ谷', lines:'JR/丸ノ内',       reason:'パールセンター商店街、住みやすさ◎' },
+    { name:'荻窪',     lines:'JR/丸ノ内',       reason:'文化人町、教育環境と家賃のバランス' },
+    { name:'西荻窪',   lines:'JR',              reason:'カフェ・古書店・閑静な住宅地' },
+    { name:'永福町',   lines:'京王井の頭',      reason:'渋谷11分、ファミリー人気の住宅地' },
+  ],
+  '豊島区': [
+    { name:'目白',     lines:'JR',              reason:'閑静な高級住宅地、池袋徒歩圏' },
+    { name:'大塚',     lines:'JR/荒川',         reason:'再開発で街並み刷新、家賃◎' },
+    { name:'雑司が谷', lines:'副都心',          reason:'池袋徒歩圏、緑と文教地区' },
+    { name:'駒込',     lines:'JR/南北',         reason:'六義園と旧古河庭園、文教住宅地' },
+    { name:'巣鴨',     lines:'JR/三田',         reason:'地蔵通り商店街、家賃◎で利便性高' },
+  ],
+  '北区': [
+    { name:'王子',     lines:'JR/南北/荒川',    reason:'飛鳥山公園、子育て支援充実' },
+    { name:'赤羽',     lines:'JR(複数線)',      reason:'交通ハブ、商業充実、家賃◎' },
+    { name:'田端',     lines:'JR(山手/京浜)',   reason:'山手線で家賃手頃、文教地区隣接' },
+    { name:'十条',     lines:'JR埼京',          reason:'商店街が活気、池袋・新宿直通' },
+    { name:'東十条',   lines:'JR京浜東北',      reason:'家賃◎、品川・東京方面アクセス' },
+  ],
+  '荒川区': [
+    { name:'日暮里',   lines:'JR/京成/舎人',    reason:'谷中至近、上野・東京アクセス◎' },
+    { name:'町屋',     lines:'千代田/京成/荒川', reason:'銭湯多数、家賃◎、千代田線直通' },
+    { name:'三河島',   lines:'JR常磐',          reason:'上野3分、家賃23区最安級' },
+    { name:'千住大橋', lines:'京成',            reason:'再開発タワマン、北千住徒歩圏' },
+    { name:'西尾久',   lines:'JR/荒川',         reason:'下町風情、家賃◎、上野直通' },
+  ],
+  '板橋区': [
+    { name:'大山',     lines:'東武東上',        reason:'ハッピーロード商店街、家賃◎' },
+    { name:'ときわ台', lines:'東武東上',        reason:'駅前ロータリーが落ち着いた住宅地' },
+    { name:'板橋',     lines:'JR埼京',          reason:'池袋・新宿直通、再開発エリア' },
+    { name:'成増',     lines:'東武/有楽町/副都心', reason:'池袋直通、家賃◎で広めの物件' },
+    { name:'上板橋',   lines:'東武東上',        reason:'閑静な住宅地、家賃◎' },
+  ],
+  '練馬区': [
+    { name:'練馬',     lines:'西武/大江戸/有楽', reason:'4路線ハブ、商業と住宅のバランス' },
+    { name:'石神井公園', lines:'西武池袋',      reason:'公園至近、ファミリー物件豊富' },
+    { name:'光が丘',   lines:'大江戸',          reason:'光が丘公園と団地再生、家賃◎' },
+    { name:'大泉学園', lines:'西武池袋',        reason:'池袋直通、ファミリー定番エリア' },
+    { name:'江古田',   lines:'西武/大江戸',     reason:'学生街、家賃手頃、池袋10分' },
+  ],
+  '足立区': [
+    { name:'北千住',   lines:'JR/東武/千代田/日比谷/TX', reason:'5路線ハブ、商業と教育施設' },
+    { name:'綾瀬',     lines:'千代田',          reason:'大手町20分、家賃◎で高コスパ' },
+    { name:'西新井',   lines:'東武',            reason:'西新井大師、商業施設充実' },
+    { name:'竹ノ塚',   lines:'東武',            reason:'家賃23区最安級、再開発進行中' },
+    { name:'五反野',   lines:'東武',            reason:'北千住2駅、家賃◎で住宅地' },
+  ],
+  '葛飾区': [
+    { name:'金町',     lines:'JR常磐/京成',     reason:'再開発で街並み刷新、千代田直通' },
+    { name:'亀有',     lines:'JR常磐/千代田',   reason:'アリオ亀有で生活完結、家賃◎' },
+    { name:'新小岩',   lines:'JR総武',          reason:'東京駅快速10分、再開発進行中' },
+    { name:'立石',     lines:'京成',            reason:'再開発タワマン計画、押上方面◎' },
+    { name:'青砥',     lines:'京成本/京成押上', reason:'京成2路線ハブ、押上・羽田アクセス' },
+  ],
+  '江戸川区': [
+    { name:'西葛西',   lines:'東西',            reason:'公園と商業、ファミリー人気エリア' },
+    { name:'葛西',     lines:'東西',            reason:'葛西臨海公園至近、家賃◎' },
+    { name:'小岩',     lines:'JR総武',          reason:'総武線で都心アクセス、家賃手頃' },
+    { name:'一之江',   lines:'新宿',            reason:'都営新宿線で都心直通、家賃◎' },
+    { name:'篠崎',     lines:'新宿',            reason:'都営新宿線終点、家賃23区最安級' },
+  ],
+};
+
+// 状態
+let state = {
+  weights: Object.fromEntries(weightDefs.map(d=>[d.key, d.def])),
+  wp1: '新宿',
+  wp2: '',
+  floorPlan: '2LDK',
+  budget: 20,
+  selected: null,
+};
+
+// ---------- ユーティリティ ----------
+function lookupStation(name) {
+  if (!name) return null;
+  let t = name.trim();
+  if (!t) return null;
+  if (stations[t]) return { name: t, ...stations[t] };
+  const noEki = t.replace(/駅$/, '');
+  if (stations[noEki]) return { name: noEki, ...stations[noEki] };
+  return null;
+}
+function distanceKm(a, b) {
+  const dLat = (a.lat - b.lat) * 111;
+  const dLng = (a.lng - b.lng) * 91;
+  return Math.sqrt(dLat*dLat + dLng*dLng);
+}
+function distanceToScore(km) {
+  if (km < 2.5) return 5;
+  if (km < 4.5) return 4;
+  if (km < 7.5) return 3;
+  if (km < 11)  return 2;
+  return 1;
+}
+function commuteScoreFor(ward) {
+  const wp1 = lookupStation(state.wp1);
+  const wp2 = lookupStation(state.wp2);
+  if (!wp1 && !wp2) return 3;
+  const center = { lat: ward.lat, lng: ward.lng };
+  let scores = [];
+  if (wp1) scores.push(distanceToScore(distanceKm(center, wp1)));
+  if (wp2) scores.push(distanceToScore(distanceKm(center, wp2)));
+  return Math.min(...scores);
+}
+function rentScoreFor(ward) {
+  const mult = floorMultipliers[state.floorPlan] || 1;
+  const estRent = ward.rentBase * mult;
+  const ratio = state.budget / estRent;
+  if (ratio >= 1.5) return 5;
+  if (ratio >= 1.25) return 4;
+  if (ratio >= 1.05) return 3;
+  if (ratio >= 0.9)  return 2;
+  return 1;
+}
+function getScoreObj(w) {
+  return {
+    commute:   commuteScoreFor(w),
+    rent:      rentScoreFor(w),
+    nature:    w.s.nature,
+    cafe:      w.s.cafe,
+    sento:     w.s.sento,
+    hazard:    w.s.hazard,
+    daycare:   w.s.daycare,
+    support:   w.s.support,
+    pediatric: w.s.pediatric,
+  };
+}
+function getTotal(w) {
+  const so = getScoreObj(w);
+  let total = 0;
+  weightDefs.forEach(d => total += (so[d.key]||0) * (state.weights[d.key]||0));
+  return total;
+}
+function getMaxPossible() {
+  return weightDefs.reduce((a,d)=>a + (state.weights[d.key]||0), 0) * 5;
+}
+
+// ---------- 描画 ----------
+const palette = ['#E1F5EE','#C0EBDC','#9FE1CB','#5DCAA5','#1D9E75','#0F6E56','#085041'];
+function colorFor(t) {
+  const idx = Math.min(palette.length-1, Math.max(0, Math.round(t*(palette.length-1))));
+  return palette[idx];
+}
+function textColorFor(t) { return t > 0.5 ? '#FFFFFF' : '#04342C'; }
+
+function renderSliders() {
+  const c = document.getElementById('sliders');
+  c.innerHTML = weightDefs.map(d => `
+    <div class="slider-row">
+      <label for="w-${d.key}">${d.label}</label>
+      <div class="ctrl">
+        <input type="range" id="w-${d.key}" min="0" max="5" step="1" value="${state.weights[d.key]}">
+        <span class="val" id="v-${d.key}">${state.weights[d.key]}</span>
+      </div>
+    </div>
+  `).join('');
+  weightDefs.forEach(d => {
+    const inp = document.getElementById('w-'+d.key);
+    inp.addEventListener('input', e => {
+      state.weights[d.key] = +e.target.value;
+      document.getElementById('v-'+d.key).textContent = e.target.value;
+      renderMap();
+    });
+  });
+}
+
+function renderDatalist() {
+  const dl = document.getElementById('stations');
+  dl.innerHTML = Object.keys(stations).sort().map(s => `<option value="${s}">`).join('');
+}
+
+function updateInputFeedback() {
+  const wp1 = lookupStation(state.wp1);
+  const wp2 = lookupStation(state.wp2);
+  const wp1sub = document.getElementById('wp1-sub');
+  const wp2sub = document.getElementById('wp2-sub');
+  if (state.wp1 && !wp1) {
+    wp1sub.textContent = `「${state.wp1}」は駅DBにないため計算に使えません`;
+    wp1sub.className = 'field-sub warn';
+  } else if (wp1) {
+    wp1sub.textContent = `${wp1.name}駅 を使用`;
+    wp1sub.className = 'field-sub ok';
+  } else {
+    wp1sub.textContent = '駅名を入力してください';
+    wp1sub.className = 'field-sub warn';
+  }
+  if (state.wp2 && !wp2) {
+    wp2sub.textContent = `「${state.wp2}」は駅DBにないため計算に使えません`;
+    wp2sub.className = 'field-sub warn';
+  } else if (wp2) {
+    wp2sub.textContent = `${wp2.name}駅 を使用（遠い方を採用）`;
+    wp2sub.className = 'field-sub ok';
+  } else {
+    wp2sub.textContent = '空欄なら勤務地1のみで計算';
+    wp2sub.className = 'field-sub';
+  }
+  const mult = floorMultipliers[state.floorPlan] || 1;
+  document.getElementById('floor-sub').textContent = `2LDK相場の約${(mult*100).toFixed(0)}%で家賃推定`;
+  document.getElementById('floor-sub').className = 'field-sub';
+  document.getElementById('budget-sub').textContent = `月額 ${state.budget}万円で評価`;
+  document.getElementById('budget-sub').className = 'field-sub';
+}
+
+function renderMap() {
+  updateInputFeedback();
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  const totals = wards.map(w=>getTotal(w));
+  const minT = Math.min(...totals);
+  const maxT = Math.max(...totals);
+  const range = maxT - minT || 1;
+  const ranked = [...wards].map(w=>({w, t:getTotal(w)})).sort((a,b)=>b.t-a.t);
+  const top3names = new Set(ranked.slice(0,3).map(x=>x.w.name));
+
+  for (let r=0; r<7; r++) {
+    for (let c=0; c<7; c++) {
+      const w = wards.find(x=>x.col===c && x.row===r);
+      const div = document.createElement('div');
+      div.className = 'cell' + (w ? '' : ' empty') + (w && top3names.has(w.name)?' crown':'');
+      div.style.gridColumn = (c+1);
+      div.style.gridRow = (r+1);
+      if (w) {
+        const total = getTotal(w);
+        const norm = (total-minT)/range;
+        const pct = Math.round(total / getMaxPossible() * 100);
+        div.style.background = colorFor(norm);
+        div.style.color = textColorFor(norm);
+        div.innerHTML = `<div class="nm">${w.name.replace('区','')}</div><div class="sc">${pct}</div>`;
+        div.dataset.name = w.name;
+        if (state.selected === w.name) div.classList.add('selected');
+        div.addEventListener('mouseenter', e => showTip(e, w));
+        div.addEventListener('mousemove', e => showTip(e, w));
+        div.addEventListener('mouseleave', hideTip);
+        div.addEventListener('click', () => {
+          state.selected = w.name;
+          renderMap();
+          renderDetail();
+          const detailEl = document.getElementById('detail-card');
+          if (detailEl && detailEl.scrollIntoView) {
+            detailEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      }
+      grid.appendChild(div);
+    }
+  }
+  renderTop3(ranked);
+  if (state.selected) renderDetail();
+}
+
+function showTip(e, w) {
+  const tip = document.getElementById('tip');
+  const wrap = document.getElementById('map-wrap');
+  const so = getScoreObj(w);
+  const total = getTotal(w);
+  const pct = Math.round(total / getMaxPossible() * 100);
+  const sRows = weightDefs.map(d => {
+    const s = so[d.key];
+    const stars = '●'.repeat(s) + '○'.repeat(5-s);
+    return `<div class="row"><span class="l">${d.label}</span><span class="v">${stars}</span></div>`;
+  }).join('');
+  const bs = bsTarget.has(w.name) ? '◎ 対象' : '× 区独自制度を確認';
+  const mult = floorMultipliers[state.floorPlan] || 1;
+  const estRent = (w.rentBase * mult).toFixed(1);
+  const wp1 = lookupStation(state.wp1);
+  const wp2 = lookupStation(state.wp2);
+  const center = { lat:w.lat, lng:w.lng };
+  let distLine = '';
+  if (wp1) distLine += `${wp1.name}まで${distanceKm(center, wp1).toFixed(1)}km`;
+  if (wp2) distLine += (distLine?' / ':'') + `${wp2.name}まで${distanceKm(center, wp2).toFixed(1)}km`;
+  tip.innerHTML = `
+    <div class="head"><span class="n">${w.name}</span><span class="t">${total}/${getMaxPossible()}（${pct}点）</span></div>
+    ${sRows}
+    <div class="row" style="margin-top:6px;"><span class="l">東京都BS事業</span><span class="v" style="font-size:11px;">${bs}</span></div>
+    <div class="row"><span class="l">${state.floorPlan}相場</span><span class="v">約${estRent}万円</span></div>
+    ${distLine ? `<div class="row"><span class="l">通勤距離</span><span class="v" style="font-size:11px;">${distLine}</span></div>` : ''}
+    <div class="nt">${w.note}<br><span style="color:var(--accent);">クリックで「おすすめ駅5選」を表示</span></div>
+  `;
+  const wrapRect = wrap.getBoundingClientRect();
+  let x = e.clientX - wrapRect.left + 14;
+  let y = e.clientY - wrapRect.top + 14;
+  if (x + 300 > wrapRect.width) x = e.clientX - wrapRect.left - 300;
+  if (y < 0) y = 8;
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+  tip.classList.add('show');
+}
+function hideTip() { document.getElementById('tip').classList.remove('show'); }
+
+function renderDetail() {
+  const c = document.getElementById('detail-card');
+  if (!state.selected) {
+    c.innerHTML = '<p style="font-size:13px; color: var(--text-secondary); margin:0;">区をクリック/タップすると、ここにスコア詳細とおすすめ駅5選が表示されます。</p>';
+    return;
+  }
+  const w = wards.find(x=>x.name===state.selected);
+  const so = getScoreObj(w);
+  const total = getTotal(w);
+  const pct = Math.round(total / getMaxPossible() * 100);
+  const mult = floorMultipliers[state.floorPlan] || 1;
+  const estRent = (w.rentBase * mult).toFixed(1);
+  const sRows = weightDefs.map(d => {
+    const s = so[d.key];
+    return `<div class="row"><span class="l">${d.label}</span><span>${'●'.repeat(s)}${'○'.repeat(5-s)}</span></div>`;
+  }).join('');
+
+  // 駅カード
+  const wp1 = lookupStation(state.wp1);
+  const wp2 = lookupStation(state.wp2);
+  const recs = wardStations[w.name] || [];
+  const stationCards = recs.map(s => {
+    const coord = stations[s.name];
+    let dist = '';
+    if (coord && (wp1 || wp2)) {
+      const parts = [];
+      if (wp1) parts.push(`${wp1.name}→${distanceKm(coord, wp1).toFixed(1)}km`);
+      if (wp2) parts.push(`${wp2.name}→${distanceKm(coord, wp2).toFixed(1)}km`);
+      dist = parts.join(' / ');
+    }
+    return `
+      <div class="station-card">
+        <div class="sn">${s.name}</div>
+        <div class="sl">${s.lines}</div>
+        <div class="sr">${s.reason}</div>
+        ${dist ? `<div class="sd">${dist}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  c.innerHTML = `
+    <div class="hdr"><span class="nm">${w.name}</span><span class="sc">${total}/${getMaxPossible()}（${pct}点）</span></div>
+    <div class="scores">${sRows}</div>
+    <div class="row"><span class="l">${state.floorPlan}相場（区平均）</span><span>約${estRent}万円</span></div>
+    <p class="note">${w.note}</p>
+    <div class="stations-section">
+      <h3>${w.name}のおすすめ駅5選</h3>
+      <div class="stations-grid">${stationCards}</div>
+    </div>
+  `;
+}
+
+function renderTop3(ranked) {
+  const c = document.getElementById('top3');
+  c.innerHTML = ranked.slice(0,3).map((x,i) => {
+    const w = x.w;
+    const pct = Math.round(x.t / getMaxPossible() * 100);
+    return `
+      <div class="card">
+        <div class="rank">No.${i+1} 推奨</div>
+        <div class="nm2">${w.name}<span class="pct">${pct}点</span></div>
+        <div class="meta">${w.note}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ---------- イベント ----------
+document.getElementById('reset-btn').addEventListener('click', () => {
+  weightDefs.forEach(d => state.weights[d.key] = d.def);
+  renderSliders();
+  renderMap();
+});
+function applyPreset(name) {
+  const p = presets[name];
+  Object.entries(p).forEach(([k,v]) => state.weights[k]=v);
+  renderSliders();
+  renderMap();
+}
+document.getElementById('preset-family').addEventListener('click', () => applyPreset('family'));
+document.getElementById('preset-commute').addEventListener('click', () => applyPreset('commute'));
+document.getElementById('preset-budget').addEventListener('click', () => applyPreset('budget'));
+
+document.getElementById('wp1').addEventListener('input', e => { state.wp1 = e.target.value; renderMap(); });
+document.getElementById('wp2').addEventListener('input', e => { state.wp2 = e.target.value; renderMap(); });
+document.getElementById('floorplan').addEventListener('change', e => { state.floorPlan = e.target.value; renderMap(); });
+document.getElementById('budget').addEventListener('input', e => {
+  const v = +e.target.value;
+  if (v >= 1 && v <= 200) { state.budget = v; renderMap(); }
+});
+
+// ---------- 初期化 ----------
+renderDatalist();
+renderSliders();
+renderMap();
+
+})();
+</script>
+</body>
+</html>
